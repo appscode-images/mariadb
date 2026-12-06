@@ -1,11 +1,15 @@
 # vim:set ft=dockerfile:
 FROM ubuntu:resolute
 
+RUN set -x \
+  && apt-get update \
+  && apt-get upgrade -y -q --no-install-recommends
+
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
 RUN groupadd -r mysql && useradd -r -g mysql mysql --home-dir /var/lib/mysql && userdel --remove ubuntu
 
 # add gosu for easy step-down from root
-# https://github.com/tianon/gosu/releases
+# https://github.com/appscode-images/gosu/releases
 # gosu key is B42F6819007F00F88E364FD4036A9C25BF357DD4
 ENV GOSU_VERSION 1.20
 
@@ -40,11 +44,11 @@ RUN set -eux; \
 		wget; \
 	rm -rf /var/lib/apt/lists/*; \
 	dpkgArch="$(dpkg --print-architecture | awk -F- '{ print $NF }')"; \
-	wget -q -O /usr/local/bin/gosu "https://github.com/tianon/gosu/releases/download/$GOSU_VERSION/gosu-$dpkgArch"; \
-	wget -q -O /usr/local/bin/gosu.asc "https://github.com/tianon/gosu/releases/download/$GOSU_VERSION/gosu-$dpkgArch.asc"; \
+	wget -q -O /usr/local/bin/gosu "https://github.com/appscode-images/gosu/releases/download/$GOSU_VERSION/gosu-$dpkgArch"; \
+	wget -q -O /usr/local/bin/gosu.asc "https://github.com/appscode-images/gosu/releases/download/$GOSU_VERSION/gosu-$dpkgArch.asc"; \
 	GNUPGHOME="$(mktemp -d)"; \
 	export GNUPGHOME; \
-	gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys B42F6819007F00F88E364FD4036A9C25BF357DD4; \
+	gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys B40CA2528AA594E4D5EB1A4A465B649B013DFC54; \
 	gpg --batch --keyserver keyserver.ubuntu.com --recv-keys "$GPG_KEYS"; \
 	gpg --batch --export "$GPG_KEYS" > /etc/apt/trusted.gpg.d/mariadb.gpg; \
 	if command -v gpgconf >/dev/null; then \
@@ -140,3 +144,8 @@ ENTRYPOINT ["docker-entrypoint.sh"]
 
 EXPOSE 3306
 CMD ["mariadbd"]
+
+RUN chown -R mysql:mysql /etc/mysql
+
+RUN chgrp -R 0 /etc/mysql \
+  && chmod -R g=u /etc/mysql
